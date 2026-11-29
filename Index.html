@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NCD Care Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--bg:#091522;--panel:#112438;--panel2:#172e43;--line:#294359;--cyan:#48e0d0;--text:#e8f2fa;--muted:#8da6b9;--red:#ff7185;--yellow:#ffc96b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:'Prompt',sans-serif}
+button,input,select,textarea{font:inherit}.layout{display:flex;min-height:100vh}
+.sidebar{width:245px;background:#0c1c2b;border-right:1px solid var(--line);padding:25px 16px;flex-shrink:0}
+.brand{display:flex;align-items:center;gap:12px;padding:5px 8px 30px}.brand-icon{width:43px;height:43px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#37d9ca,#397fe9);font-size:23px;color:#071c2b}
+.brand h2{font-size:18px;margin:0}.brand small{color:var(--muted);font-size:10px}.menu-title{color:#668398;font-size:11px;margin:20px 10px 10px}
+.nav{display:flex;gap:12px;align-items:center;padding:12px;border-radius:10px;color:#9db3c4;cursor:pointer;margin:5px 0;font-size:13px}.nav:hover,.nav.active{color:var(--cyan);background:#17384a}
+.main{flex:1;min-width:0;padding:30px}.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:28px}.topbar h1{font-size:24px;margin:0}.sub{color:var(--muted);font-size:12px}.user{background:var(--panel2);padding:9px 15px;border-radius:12px;font-size:12px}
+.page{display:none}.page.active{display:block}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}
+.card{background:linear-gradient(145deg,#152e43,#102234);border:1px solid var(--line);border-radius:17px;padding:19px;box-shadow:0 8px 25px #0002}
+.stat-head{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.stat-icon{width:37px;height:37px;display:grid;place-items:center;border-radius:11px;background:#21485a;color:var(--cyan);font-size:18px}
+.number{font-size:29px;font-weight:600;margin:12px 0 2px}.stat-foot{font-size:11px;color:var(--muted)}.content-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
+.card-title{font-size:15px;font-weight:500;margin:0 0 17px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:570px}
+th,td{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line);font-size:12px}th{color:var(--muted);font-weight:400}td{color:#dce9f2}
+.status{padding:5px 10px;border-radius:20px;font-size:10px;display:inline-block}.green{color:#65e6bd;background:#16473e}.yellow{color:#ffd17b;background:#49391e}.red{color:#ff8d9b;background:#512b39}.blue{color:#82b9ff;background:#1d3858}
+.btn{background:linear-gradient(120deg,#35d9ca,#438fe8);color:#071b2a;border:0;border-radius:9px;padding:10px 17px;font-weight:600;cursor:pointer;font-size:12px}
+.btn-secondary{background:#1c394e;color:#d8e9f4;border:1px solid var(--line)}.btn-danger{background:#512b39;color:#ff9ca9}
+.toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:17px}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.field{display:flex;flex-direction:column;gap:7px}.field label{font-size:12px;color:#a9bdcc}
+.field input,.field select,.field textarea{background:#0b1c2b;color:white;border:1px solid var(--line);border-radius:9px;padding:12px;outline:none;width:100%}
+.field input:focus,.field select:focus{border-color:var(--cyan)}.form-actions{display:flex;gap:10px;margin-top:20px}.chart-box{height:250px;position:relative}
+.search{background:#0b1c2b;color:white;border:1px solid var(--line);border-radius:9px;padding:11px 13px}.empty{text-align:center;padding:30px;color:var(--muted)}
+.loading{color:var(--cyan);font-size:12px;padding:10px 0}.toast{position:fixed;bottom:20px;right:20px;background:#16473e;padding:13px 20px;border-radius:10px;display:none;z-index:20}
+.connection{display:inline-flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:8px 12px;color:var(--muted);font-size:11px;white-space:nowrap}.connection-dot{width:8px;height:8px;border-radius:50%;background:#8da6b9}.connection[data-state="connecting"] .connection-dot{background:var(--yellow);box-shadow:0 0 8px var(--yellow)}.connection[data-state="connected"]{color:#65e6bd}.connection[data-state="connected"] .connection-dot{background:#65e6bd;box-shadow:0 0 8px #65e6bd}.connection[data-state="disconnected"]{color:#ff8d9b}.connection[data-state="disconnected"] .connection-dot{background:#ff7185;box-shadow:0 0 8px #ff7185}
+@media(max-width:900px){.sidebar{width:75px;padding:20px 8px}.brand h2,.brand small,.nav span,.menu-title{display:none}.brand{justify-content:center}.nav{justify-content:center;font-size:18px}.stats{grid-template-columns:repeat(2,1fr)}.content-grid{grid-template-columns:1fr}.main{padding:20px}}
+@media(max-width:550px){.main{padding:14px}.stats{gap:9px}.card{padding:13px}.number{font-size:23px}.topbar h1{font-size:19px}.field-grid{grid-template-columns:1fr}.user{display:none}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-icon">✚</div><div><h2>NCD CARE</h2><small>SMART HEALTH SYSTEM</small></div></div>
+  <div class="menu-title">MAIN MENU</div>
+  <div class="nav active" onclick="showPage('dashboard',this)">◈ <span>Dashboard</span></div>
+  <div class="nav" onclick="showPage('patients',this)">♙ <span>ทะเบียนผู้ป่วย</span></div>
+  <div class="nav" onclick="showPage('add',this)">＋ <span>บันทึกผู้ป่วย</span></div>
+  <div class="nav" onclick="showPage('appointments',this)">▣ <span>ระบบนัดหมาย</span></div>
+  <div class="nav" onclick="showPage('followups',this)">↻ <span>ติดตามผู้ขาดนัด</span></div>
+  <div class="menu-title">SYSTEM</div>
+  <div class="nav" onclick="loadData()">⟳ <span>รีเฟรชข้อมูล</span></div>
+</aside>
+<main class="main">
+<header class="topbar"><div><h1 id="pageTitle">Dashboard</h1><div class="sub">NCD Chronic Care Management System</div></div><div class="connection" id="connectionStatus" data-state="connecting" role="status" aria-live="polite"><span class="connection-dot"></span><span id="connectionText">Connecting to Google Sheets...</span></div><div class="user">✦ HEALTH SERVICE CENTER</div></header>
+
+<section class="page active" id="dashboard">
+<div class="stats">
+  <div class="card"><div class="stat-head">ผู้ป่วยทั้งหมด <div class="stat-icon">♙</div></div><div class="number" id="totalPatients">0</div><div class="stat-foot">ทะเบียนผู้ป่วย NCD</div></div>
+  <div class="card"><div class="stat-head">นัดหมายทั้งหมด <div class="stat-icon">▣</div></div><div class="number" id="totalAppointments">0</div><div class="stat-foot">รายการนัดหมาย</div></div>
+  <div class="card"><div class="stat-head">ใกล้ถึงวันนัด <div class="stat-icon">◷</div></div><div class="number" id="upcoming">0</div><div class="stat-foot">รายการที่ยังไม่เสร็จสิ้น</div></div>
+  <div class="card"><div class="stat-head">ขาดนัด <div class="stat-icon">!</div></div><div class="number" id="missed">0</div><div class="stat-foot">รอตรวจสอบและติดตาม</div></div>
+</div>
+<div class="content-grid">
+  <div class="card"><h3 class="card-title">ภาพรวมการนัดหมาย</h3><div class="chart-box"><canvas id="appointmentChart"></canvas></div></div>
+  <div class="card"><h3 class="card-title">สถานะการติดตาม</h3><div class="chart-box"><canvas id="followupChart"></canvas></div></div>
+</div>
+<div class="card" style="margin-top:17px"><h3 class="card-title">รายการนัดหมายล่าสุด</h3><div class="table-wrap"><table><thead><tr><th>รหัสผู้ป่วย</th><th>วันที่นัด</th><th>บริการ</th><th>สถานะ</th><th>เวลา</th></tr></thead><tbody id="recentTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="patients"><div class="card">
+<div class="toolbar"><h3 class="card-title">ทะเบียนผู้ป่วย NCD</h3><button class="btn" onclick="showPage('add')">＋ เพิ่มผู้ป่วย</button></div>
+<input class="search" id="searchInput" placeholder="ค้นหารหัสผู้ป่วยหรือชื่อ..." oninput="renderPatients()" style="width:100%;margin-bottom:15px">
+<div class="table-wrap"><table><thead><tr><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>เบอร์โทรศัพท์</th><th>กลุ่มโรค</th></tr></thead><tbody id="patientTable"></tbody></table></div>
+</div></section>
+
+<section class="page" id="add"><div class="card">
+<h3 class="card-title">＋ บันทึกข้อมูลผู้ป่วยใหม่</h3>
+<form id="patientForm"><div class="field-grid">
+<div class="field"><label>รหัสผู้ป่วย</label><input name="patientCode" required placeholder="เช่น NCD001"></div>
+<div class="field"><label>ปีเกิด (พ.ศ.)</label><input name="birthYear" type="number"></div>
+<div class="field"><label>ชื่อ</label><input name="firstName" required></div>
+<div class="field"><label>นามสกุล</label><input name="lastName" required></div>
+<div class="field"><label>เบอร์โทรศัพท์</label><input name="phone" type="tel"></div>
+<div class="field"><label>กลุ่มโรค</label><select name="riskGroup" required><option value="">เลือกกลุ่ม</option><option value="เบาหวาน">เบาหวาน</option><option value="ความดันโลหิตสูง">ความดันโลหิตสูง</option><option value="เบาหวานและความดันโลหิตสูง">เบาหวานและความดันโลหิตสูง</option><option value="กลุ่มเสี่ยง">กลุ่มเสี่ยง</option></select></div>
+</div><div class="form-actions"><button class="btn" type="submit">บันทึกข้อมูล</button><button class="btn btn-secondary" type="reset">ล้างข้อมูล</button></div></form>
+</div></section>
+
+<section class="page" id="appointments">
+<div class="card"><h3 class="card-title">▣ บันทึกวันนัดหมาย</h3>
+<form id="appointmentForm"><div class="field-grid">
+<div class="field"><label>ผู้ป่วย</label><select name="patientId" id="patientSelect" required><option value="">เลือกผู้ป่วย</option></select></div>
+<div class="field"><label>วันที่นัด</label><input type="date" name="appointmentDate" required></div>
+<div class="field"><label>เวลานัด</label><input type="time" name="appointmentTime"></div>
+<div class="field"><label>ประเภทบริการ</label><select name="serviceType"><option value="ติดตามโรคเรื้อรัง">ติดตามโรคเรื้อรัง</option><option value="ตรวจเลือด">ตรวจเลือด</option><option value="รับยา">รับยา</option><option value="ตรวจสุขภาพ">ตรวจสุขภาพ</option></select></div>
+<div class="field" style="grid-column:1/-1"><label>หมายเหตุ</label><textarea name="note" rows="3"></textarea></div>
+</div><div class="form-actions"><button class="btn" type="submit">บันทึกวันนัด</button></div></form></div>
+<div class="card" style="margin-top:17px"><h3 class="card-title">รายการนัดหมายทั้งหมด</h3><div class="table-wrap"><table><thead><tr><th>รหัสผู้ป่วย</th><th>วันนัด</th><th>บริการ</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody id="appointmentTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="followups">
+<div class="card"><h3 class="card-title">↻ บันทึกผลการติดตาม</h3>
+<form id="followForm"><div class="field-grid">
+<div class="field"><label>รายการนัดหมายที่ต้องติดตาม</label><select name="appointmentId" id="followAppointment" required><option value="">เลือกรายการนัด</option></select></div>
+<div class="field"><label>ช่องทางการติดตาม</label><select name="method"><option value="โทรศัพท์">โทรศัพท์</option><option value="เยี่ยมบ้าน">เยี่ยมบ้าน</option><option value="ประสาน อสม.">ประสาน อสม.</option><option value="ติดต่อที่ รพ.สต.">ติดต่อที่ รพ.สต.</option></select></div>
+<div class="field"><label>ผลการติดตาม</label><select name="result"><option value="ติดต่อได้">ติดต่อได้</option><option value="ไม่สามารถติดต่อได้">ไม่สามารถติดต่อได้</option><option value="นัดหมายใหม่แล้ว">นัดหมายใหม่แล้ว</option><option value="อยู่ระหว่างติดตาม">อยู่ระหว่างติดตาม</option></select></div>
+<div class="field"><label>วันนัดครั้งถัดไป</label><input type="date" name="nextAppointment"></div>
+<div class="field"><label>ชื่อเจ้าหน้าที่ผู้ติดตาม</label><input name="staff" required></div>
+</div><div class="form-actions"><button class="btn" type="submit">บันทึกผลติดตาม</button></div></form></div>
+<div class="card" style="margin-top:17px"><h3 class="card-title">ประวัติการติดตาม</h3><div class="table-wrap"><table><thead><tr><th>รหัสผู้ป่วย</th><th>วันที่ติดตาม</th><th>ช่องทาง</th><th>ผลการติดตาม</th><th>เจ้าหน้าที่</th></tr></thead><tbody id="followTable"></tbody></table></div></div>
+</section>
+<div class="loading" id="loading">กำลังเชื่อมต่อฐานข้อมูล...</div>
+</main></div><div class="toast" id="toast"></div>
+
+<script>
+let DB={patients:[],appointments:[],followups:[],stats:{}};
+let charts={};
+const API_URL='https://script.google.com/macros/s/AKfycbxEjC33mHkaDbcrCygos0dSTdnV8MMhG8cE9dLhbzI7_1rTfNnszLmxEt4pK6YnuBBy-w/exec';
+
+function callServer(fn,...args){
+  return new Promise((resolve,reject)=>{
+    setConnectionStatus('connecting','Connecting to Google Sheets...');
+    const callback='ncdCallback_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+    const payload=fn==='updateAppointmentStatus'?{id:args[0],status:args[1]}:(args[0]||{});
+    const script=document.createElement('script');
+    let settled=false;
+    const timer=setTimeout(()=>finish(new Error('Google Sheets connection timed out')),20000);
+    function finish(error,result){
+      if(settled)return;settled=true;clearTimeout(timer);delete window[callback];script.remove();
+      if(error){setConnectionStatus('disconnected','Google Sheets connection failed');reject(error);return;}
+      if(!result||result.success===false){setConnectionStatus('connected','Google Sheets connected');reject(new Error(result?.message||'Request failed'));return;}
+      setConnectionStatus('connected','Google Sheets connected');resolve(result);
+    }
+    window[callback]=result=>finish(null,result);
+    script.onerror=()=>finish(new Error('Could not reach the Apps Script Web App'));
+    const query=new URLSearchParams({action:fn,payload:JSON.stringify(payload),callback});
+    script.src=API_URL+'?'+query.toString();document.head.appendChild(script);
+  });
+}
+function setConnectionStatus(state,message){const badge=document.getElementById('connectionStatus');if(!badge)return;badge.dataset.state=state;document.getElementById('connectionText').textContent=message;}
+function toast(message){const el=document.getElementById('toast');el.textContent=message;el.style.display='block';setTimeout(()=>el.style.display='none',3000);}
+function showPage(id,element){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));
+  if(element)element.classList.add('active');
+  const titles={dashboard:'Dashboard',patients:'ทะเบียนผู้ป่วย',add:'บันทึกผู้ป่วย',appointments:'ระบบนัดหมาย',followups:'ติดตามผู้ขาดนัด'};
+  document.getElementById('pageTitle').textContent=titles[id];
+}
+async function loadData(){
+  document.getElementById('loading').textContent='กำลังโหลดข้อมูล...';
+  try{
+    const r=await callServer('getDashboard');if(!r.success)throw new Error('โหลดข้อมูลไม่สำเร็จ');
+    DB={patients:r.patients,appointments:r.appointments,followups:r.followups,stats:r.stats};
+    renderAll();document.getElementById('loading').textContent='เชื่อมต่อฐานข้อมูลสำเร็จ';
+  }catch(e){document.getElementById('loading').textContent='เกิดข้อผิดพลาด: '+e.message;}
+}
+function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function patientCode(id){const p=DB.patients.find(x=>x.patientId===id);return p?safe(p.patientCode):'-';}
+function statusBadge(s){const m={completed:['มาตามนัด','green'],pending:['รอดำเนินการ','yellow'],missed:['ขาดนัด','red'],cancelled:['ยกเลิก','blue']};const x=m[s]||[s||'ไม่ระบุ','blue'];return `<span class="status ${x[1]}">${safe(x[0])}</span>`;}
+function renderAll(){
+  document.getElementById('totalPatients').textContent=DB.stats.totalPatients||0;
+  document.getElementById('totalAppointments').textContent=DB.stats.totalAppointments||0;
+  document.getElementById('upcoming').textContent=DB.stats.upcoming||0;
+  document.getElementById('missed').textContent=DB.stats.missed||0;
+  renderPatients();renderAppointments();renderFollows();renderRecent();renderSelects();renderCharts();
+}
+function renderPatients(){
+  const q=(document.getElementById('searchInput')?.value||'').toLowerCase();
+  const list=DB.patients.filter(p=>[p.patientCode,p.firstName,p.lastName].some(v=>String(v||'').toLowerCase().includes(q)));
+  document.getElementById('patientTable').innerHTML=list.map(p=>`<tr><td>${safe(p.patientCode)}</td><td>${safe(p.firstName)} ${safe(p.lastName)}</td><td>${safe(p.phone)}</td><td>${safe(p.riskGroup)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">ไม่พบข้อมูล</td></tr>';
+}
+function renderAppointments(){
+  document.getElementById('appointmentTable').innerHTML=DB.appointments.map(a=>`<tr><td>${patientCode(a.patientId)}</td><td>${safe(a.appointmentDate)}</td><td>${safe(a.serviceType)}</td><td>${statusBadge(a.status)}</td><td><button class="btn btn-secondary" onclick="changeStatus('${safe(a.appointmentId)}','completed')">มาตามนัด</button> <button class="btn btn-danger" onclick="changeStatus('${safe(a.appointmentId)}','missed')">ขาดนัด</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">ไม่มีข้อมูล</td></tr>';
+}
+function renderRecent(){
+  const list=[...DB.appointments].sort((a,b)=>String(b.appointmentDate).localeCompare(String(a.appointmentDate))).slice(0,6);
+  document.getElementById('recentTable').innerHTML=list.map(a=>`<tr><td>${patientCode(a.patientId)}</td><td>${safe(a.appointmentDate)}</td><td>${safe(a.serviceType)}</td><td>${statusBadge(a.status)}</td><td>${safe(a.appointmentTime)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">ไม่มีข้อมูล</td></tr>';
+}
+function renderFollows(){
+  document.getElementById('followTable').innerHTML=DB.followups.map(f=>`<tr><td>${patientCode(f.patientId)}</td><td>${safe(f.followUpDate)}</td><td>${safe(f.method)}</td><td>${safe(f.result)}</td><td>${safe(f.staff)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">ไม่มีข้อมูล</td></tr>';
+}
+function renderSelects(){
+  document.getElementById('patientSelect').innerHTML='<option value="">เลือกผู้ป่วย</option>'+DB.patients.map(p=>`<option value="${safe(p.patientId)}">${safe(p.patientCode)} - ${safe(p.firstName)} ${safe(p.lastName)}</option>`).join('');
+  document.getElementById('followAppointment').innerHTML='<option value="">เลือกรายการนัด</option>'+DB.appointments.map(a=>`<option value="${safe(a.appointmentId)}">${patientCode(a.patientId)} - ${safe(a.appointmentDate)}</option>`).join('');
+}
+function renderCharts(){
+  const completed=DB.appointments.filter(a=>a.status==='completed').length;
+  const missed=DB.appointments.filter(a=>a.status==='missed').length;
+  const pending=DB.appointments.filter(a=>a.status==='pending').length;
+  const common={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#b7cbd9',font:{family:'Prompt'}}}}};
+  if(charts.app)charts.app.destroy();
+  charts.app=new Chart(document.getElementById('appointmentChart'),{type:'bar',data:{labels:['มาตามนัด','ขาดนัด','รอดำเนินการ'],datasets:[{label:'จำนวนรายการ',data:[completed,missed,pending],backgroundColor:['#48d9bd','#ff7185','#ffc96b'],borderRadius:7}]},options:{...common,scales:{x:{ticks:{color:'#9db3c4'},grid:{display:false}},y:{beginAtZero:true,ticks:{color:'#9db3c4',precision:0},grid:{color:'#294359'}}}}});
+  if(charts.follow)charts.follow.destroy();
+  charts.follow=new Chart(document.getElementById('followupChart'),{type:'doughnut',data:{labels:['ติดต่อได้','ติดต่อไม่ได้','นัดใหม่','รอติดตาม'],datasets:[{data:[DB.followups.filter(f=>f.result==='ติดต่อได้').length,DB.followups.filter(f=>f.result==='ไม่สามารถติดต่อได้').length,DB.followups.filter(f=>f.result==='นัดหมายใหม่แล้ว').length,DB.followups.filter(f=>f.result==='อยู่ระหว่างติดตาม').length],backgroundColor:['#48d9bd','#ff7185','#5598f5','#ffc96b'],borderWidth:0}]},options:{...common,cutout:'65%'}});
+}
+async function changeStatus(id,status){try{await callServer('updateAppointmentStatus',id,status);toast('อัปเดตสถานะสำเร็จ');await loadData();}catch(e){toast(e.message);}}
+function formData(form){return Object.fromEntries(new FormData(form).entries());}
+document.getElementById('patientForm').addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target;
+  try{await callServer('savePatient',formData(f));toast('บันทึกข้อมูลผู้ป่วยสำเร็จ');f.reset();await loadData();showPage('patients');}catch(err){toast(err.message);}
+});
+document.getElementById('appointmentForm').addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target;
+  try{await callServer('saveAppointment',formData(f));toast('บันทึกวันนัดสำเร็จ');f.reset();await loadData();}catch(err){toast(err.message);}
+});
+document.getElementById('followForm').addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target;
+  try{
+    const a=DB.appointments.find(x=>x.appointmentId===f.elements.appointmentId.value);
+    if(!a)throw new Error('ไม่พบรายการนัดหมาย');
+    const d=formData(f);d.patientId=a.patientId;
+    await callServer('saveFollowUp',d);toast('บันทึกผลติดตามสำเร็จ');f.reset();await loadData();
+  }catch(err){toast(err.message);}
+});
+loadData();
+</script>
+</body>
+</html>
